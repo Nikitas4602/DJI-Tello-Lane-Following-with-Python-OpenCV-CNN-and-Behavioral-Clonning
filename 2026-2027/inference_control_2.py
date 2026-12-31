@@ -33,6 +33,11 @@ SAVE_IMAGES = False
 Εκτελέστε το inference_control_2.py.
 Πληκτρολογήστε TAKEOFF στο Terminal για επιβεβαίωση απογείωσης.
 Παρακολουθήστε την αναγνώριση των γραμμών και τις υπολογιζόμενες εντολές ελέγχου.
+LIVE: M = manual, N = autonomous, SPACE = hover, ESC = land.
+Manual: W/S forward/back, A/D left/right, Q/E yaw, R/F up/down.
+Each key event commands one control cycle; no key event means zero RC.
+LIVE_HOVER_ONLY=True blocks horizontal movement and yaw even in manual mode.
+
 '''
 
 from pathlib import Path
@@ -1667,7 +1672,9 @@ def draw_dashboard(
         f"Battery: {battery_text} | "
         f"Processing: {elapsed_ms:.1f} ms",
 
-        "ESC/Q: Stop and land | SPACE: Pause offline"
+        ("ESC: Land | M: Manual | N: Auto | SPACE: Hover"
+         if MODE == "LIVE" else
+         "ESC/Q: Stop and land | SPACE: Pause offline")
     ]
 
     for i, line in enumerate(lines):
@@ -2432,6 +2439,19 @@ def run_live(model):
         last_frame_object = None
 
         lost_since = None
+        control_mode = "AUTO"
+        manual_speed = 15
+        manual_yaw = 20
+        manual_keys = {
+            ord("w"): (0, manual_speed, 0, 0),
+            ord("s"): (0, -manual_speed, 0, 0),
+            ord("a"): (-manual_speed, 0, 0, 0),
+            ord("d"): (manual_speed, 0, 0, 0),
+            ord("q"): (0, 0, 0, -manual_yaw),
+            ord("e"): (0, 0, 0, manual_yaw),
+            ord("r"): (0, 0, ALT_UD_LIMIT, 0),
+            ord("f"): (0, 0, -ALT_UD_LIMIT, 0),
+        }
 
         frame_number = 0
 
@@ -2441,17 +2461,20 @@ def run_live(model):
 
             loop_start = time.monotonic()
 
-            if SHOW_WINDOW:
+            key = cv2.waitKey(1) & 0xFF
+            if 65 <= key <= 90:
+                key += 32
+            if key == 27:
+                print("[LIVE] Manual stop.")
+                break
 
-                key = (
-                    cv2.waitKey(1) & 0xFF
-                )
-
-                if key in (27, ord("q")):
-
-                    print("[LIVE] Manual stop.")
-
-                    break
+            switched = key in (ord("m"), ord("n"), 32)
+            if switched:
+                control_mode = {ord("m"): "MANUAL", ord("n"): "AUTO", 32: "HOVER"}[key]
+                controller.reset()
+                lost_since = None
+                tello.send_rc_control(0, 0, 0, 0)
+                print(f"[LIVE] Control mode: {control_mode}")
 
             if (
                 loop_start - flight_start
@@ -2563,7 +2586,7 @@ def run_live(model):
                 "DISAGREEMENT"
             ]
 
-            if unsafe:
+            if unsafe and control_mode == "AUTO":
 
                 if lost_since is None:
 
@@ -2595,20 +2618,18 @@ def run_live(model):
 
             sent_yaw = command["yaw"]
 
+            if control_mode == "MANUAL":
+                sent_lr, sent_fb, sent_ud, sent_yaw = manual_keys.get(
+                    key, (0, 0, 0, 0)
+                )
+            elif control_mode == "HOVER" or unsafe:
+                sent_lr = sent_fb = sent_ud = sent_yaw = 0
+
+            if switched:
+                sent_lr = sent_fb = sent_ud = sent_yaw = 0
+
             if LIVE_HOVER_ONLY:
-
-                sent_lr = 0
-
-                sent_fb = 0
-
-                sent_yaw = 0
-
-            if unsafe:
-
-                sent_lr = 0
-                sent_fb = 0
-                sent_ud = 0
-                sent_yaw = 0
+                sent_lr = sent_fb = sent_yaw = 0
 
             tello.send_rc_control(
                 sent_lr,
@@ -2630,7 +2651,7 @@ def run_live(model):
 
             cv2.putText(
                 dashboard,
-                f"SENT RC: {sent_lr}, {sent_fb}, "
+                f"{control_mode} | SENT RC: {sent_lr}, {sent_fb}, "
                 f"{sent_ud}, {sent_yaw}",
                 (10, dashboard.shape[0] - 15),
                 cv2.FONT_HERSHEY_SIMPLEX,
@@ -2650,6 +2671,8 @@ def run_live(model):
             )
 
             record.update({
+
+                "control_mode": control_mode,
 
                 "sent_lr": sent_lr,
 
@@ -2671,14 +2694,6 @@ def run_live(model):
                     WINDOW_NAME,
                     dashboard
                 )
-
-                key = (
-                    cv2.waitKey(1) & 0xFF
-                )
-
-                if key in (27, ord("q")):
-
-                    break
 
             remaining = (
                 1 / CONTROL_FPS
