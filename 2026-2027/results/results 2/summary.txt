@@ -1,0 +1,39 @@
+DJI TELLO LINE FOLLOWING - VERSION 2
+============================================================
+Dataset: C:\Users\nikpa\PycharmProjects\tello_line_following\data\session_2025-10-22_12-28-27_good
+Total samples: 7192
+Training samples: 4500
+Validation samples: 2000
+Testing samples: 692
+Epochs: 150
+Best epoch: 19
+Best validation loss: 0.010335
+Testing accuracy: 90.46%
+Testing MAE: 0.054053
+Testing MSE: 0.023450
+Testing RMSE: 0.153133
+
+COMPUTER VISION TRACKING STATISTICS
+============================================================
+total_frames: 692
+tracking_frames: 351
+estimated_frames: 20
+lost_frames: 321
+tracking_rate_percent: 50.7225
+estimation_rate_percent: 2.8902
+lost_rate_percent: 46.3873
+usable_geometry_rate_percent: 53.6127
+recovered_lines: 3
+loss_events: 4
+recovered_events: 3
+recovery_rate_percent: 75.0000
+max_consecutive_lost_frames: 229
+mean_confidence: 0.4703
+mean_cv_time_ms: 10.8967
+mean_cv_fps: 91.7706
+mean_cnn_cv_difference: 0.3319
+mean_center_change_px: 1.0727
+
+Total execution time: 88.18 minutes
+Best model: C:\Users\nikpa\PycharmProjects\tello_line_following\results 2\models\policy_best.pt
+Results: C:\Users\nikpa\PycharmProjects\tello_line_following\results 2

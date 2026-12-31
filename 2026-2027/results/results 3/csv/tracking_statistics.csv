@@ -1,0 +1,2 @@
+total_frames,tracking_frames,estimated_frames,lost_frames,tracking_rate_percent,estimation_rate_percent,lost_rate_percent,usable_geometry_rate_percent,recovered_lines,loss_events,recovered_events,recovery_rate_percent,max_consecutive_lost_frames,mean_confidence,mean_cv_time_ms,mean_cv_fps,mean_cnn_cv_difference,mean_center_change_px
+2432,2056,60,316,84.53947368421052,2.4671052631578947,12.993421052631579,87.00657894736842,44,6,6,100.0,163,0.7742193623286246,11.881854852157105,84.16194377416198,0.25438886464040744,0.8068621217192817
